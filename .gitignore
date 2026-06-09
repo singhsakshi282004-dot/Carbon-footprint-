@@ -44,6 +44,14 @@ Thumbs.db
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 
-# Replit
+# Replit internals (not needed on GitHub)
+.replit
+.replitignore
 .cache/
 .local/
+.agents/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
