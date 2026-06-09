@@ -1,15 +1,21 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Carbon Footprint Tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: activities
+    description: Carbon activity logging
+  - name: tips
+    description: Reduction tips
+  - name: analytics
+    description: Footprint analytics and insights
+
 paths:
   /healthz:
     get:
@@ -24,6 +30,196 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /activities:
+    get:
+      operationId: listActivities
+      tags: [activities]
+      summary: List all logged activities
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+          required: false
+          description: Filter by category
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: false
+          description: Max results
+      responses:
+        "200":
+          description: List of activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+    post:
+      operationId: createActivity
+      tags: [activities]
+      summary: Log a new carbon activity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityInput"
+      responses:
+        "201":
+          description: Created activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /activities/{id}:
+    get:
+      operationId: getActivity
+      tags: [activities]
+      summary: Get a single activity
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateActivity
+      tags: [activities]
+      summary: Update an activity
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityUpdate"
+      responses:
+        "200":
+          description: Updated activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteActivity
+      tags: [activities]
+      summary: Delete an activity
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /summary:
+    get:
+      operationId: getFootprintSummary
+      tags: [analytics]
+      summary: Get footprint summary totals and breakdown
+      responses:
+        "200":
+          description: Footprint summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FootprintSummary"
+
+  /stats/weekly:
+    get:
+      operationId: getWeeklyStats
+      tags: [analytics]
+      summary: Get weekly CO2 breakdown for the past 7 days
+      responses:
+        "200":
+          description: Weekly statistics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyStat"
+
+  /tips:
+    get:
+      operationId: listTips
+      tags: [tips]
+      summary: Get personalized reduction tips
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+          required: false
+          description: Filter tips by category
+      responses:
+        "200":
+          description: Tips list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tip"
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [activities]
+      summary: Get all available activity categories with stats
+      responses:
+        "200":
+          description: Category list with totals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryStat"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +230,129 @@ components:
       required:
         - status
 
+    Activity:
+      type: object
+      required: [id, category, label, co2Kg, date, createdAt]
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+          description: "Category: transport, food, energy, shopping, other"
+        label:
+          type: string
+          description: Human-readable description
+        co2Kg:
+          type: number
+          description: CO2 equivalent in kilograms
+        date:
+          type: string
+          format: date
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ActivityInput:
+      type: object
+      required: [category, label, co2Kg, date]
+      properties:
+        category:
+          type: string
+        label:
+          type: string
+          minLength: 1
+        co2Kg:
+          type: number
+          minimum: 0
+        date:
+          type: string
+          format: date
+        notes:
+          type: string
+
+    ActivityUpdate:
+      type: object
+      properties:
+        category:
+          type: string
+        label:
+          type: string
+          minLength: 1
+        co2Kg:
+          type: number
+          minimum: 0
+        date:
+          type: string
+          format: date
+        notes:
+          type: string
+
+    FootprintSummary:
+      type: object
+      required: [totalCo2Kg, thisMonthCo2Kg, thisWeekCo2Kg, activityCount, byCategory, trend]
+      properties:
+        totalCo2Kg:
+          type: number
+        thisMonthCo2Kg:
+          type: number
+        thisWeekCo2Kg:
+          type: number
+        activityCount:
+          type: integer
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryStat"
+        trend:
+          type: string
+          description: "improving, worsening, or stable"
+
+    CategoryStat:
+      type: object
+      required: [category, co2Kg, count, percentage]
+      properties:
+        category:
+          type: string
+        co2Kg:
+          type: number
+        count:
+          type: integer
+        percentage:
+          type: number
+
+    DailyStat:
+      type: object
+      required: [date, co2Kg, count]
+      properties:
+        date:
+          type: string
+          format: date
+        co2Kg:
+          type: number
+        count:
+          type: integer
+
+    Tip:
+      type: object
+      required: [id, category, title, description, impactKg]
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        impactKg:
+          type: number
+          description: Estimated CO2 savings per month in kg
+
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
