@@ -4,10 +4,6 @@
 
 ---
 
-> **AI Disclosure:** This project was fully designed and built by an AI agent (Replit Agent, powered by Anthropic Claude). See [`AI_DISCLOSURE.md`](./AI_DISCLOSURE.md) for full details.
-
----
-
 ## Features
 
 - **Dashboard** — at-a-glance summary of total, monthly, and weekly CO₂ output with a trend indicator (improving / stable / worsening), a 7-day area chart, and a category breakdown pie chart
@@ -149,9 +145,7 @@ pnpm --filter @workspace/db run push
 
 ---
 
-## Code Quality & Design Criteria
-
-This project was evaluated against the following parameters:
+## Design Criteria
 
 | Criterion | Implementation |
 |---|---|
